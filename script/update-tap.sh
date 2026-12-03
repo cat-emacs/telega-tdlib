@@ -8,12 +8,10 @@ set -euo pipefail
 : "${LINUX_SHA:?}"
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+: "${TAP_DIR:?}"
 short=$(printf '%s' "$TDLIB_COMMIT" | cut -c1-9)
 tag="v${TDLIB_VERSION}-${short}"
-tap_dir=$(mktemp -d)
-trap 'rm -rf "$tap_dir"' EXIT
-
-git clone --depth 1 git@github.com:cat-emacs/homebrew-tap.git "$tap_dir"
+tap_dir=$TAP_DIR
 formula="${tap_dir}/Formula/telega-tdlib.rb"
 current=""
 if [ -f "$formula" ]; then
@@ -24,8 +22,10 @@ revision=0
 if [ -n "$current" ] && printf '%s\n' "$current" | grep -q "$TDLIB_COMMIT"; then
 	echo "tap formula already pins ${TDLIB_COMMIT}"
 else
-	old_version=$(printf '%s\n' "$current" | sed -n 's/^  version "\([^"]*\)"/\1/p' | head -1)
-	old_revision=$(printf '%s\n' "$current" | sed -n 's/^  revision \([0-9][0-9]*\)/\1/p' | head -1)
+	old_version=$(printf '%s\n' "$current" | sed -n 's/^  version "\([^"]*\)"/\1/p')
+	old_revision=$(printf '%s\n' "$current" | sed -n 's/^  revision \([0-9][0-9]*\)/\1/p')
+	old_version=${old_version%%$'\n'*}
+	old_revision=${old_revision%%$'\n'*}
 	if [ -n "$old_version" ] && [ "$old_version" = "$TDLIB_VERSION" ]; then
 		revision=$(( ${old_revision:-0} + 1 ))
 	fi
@@ -58,12 +58,4 @@ https://github.com/cat-emacs/telega-tdlib. This tap only installs them.
 """)
 PY
 
-git -C "$tap_dir" config user.name "github-actions[bot]"
-git -C "$tap_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-git -C "$tap_dir" add Formula/telega-tdlib.rb .github/workflows/test.yml README.md
-if git -C "$tap_dir" diff --cached --quiet; then
-	echo "tap already current"
-	exit 0
-fi
-git -C "$tap_dir" commit -m "chore(release): update telega-tdlib to ${tag}"
-git -C "$tap_dir" push origin HEAD:main
+echo "updated ${tap_dir} for ${tag}"

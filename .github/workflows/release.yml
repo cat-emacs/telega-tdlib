@@ -16,7 +16,6 @@ jobs:
       commit: ${{ steps.pin.outputs.commit }}
       tag: ${{ steps.pin.outputs.tag }}
       release_exists: ${{ steps.pin.outputs.release_exists }}
-      tap_current: ${{ steps.pin.outputs.tap_current }}
     steps:
       - uses: actions/checkout@v4
       - name: Resolve Telega's TDLib pin
@@ -30,12 +29,6 @@ jobs:
           echo "commit=${commit}" >> "$GITHUB_OUTPUT"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "release_exists=${release_exists}" >> "$GITHUB_OUTPUT"
-          formula=$(curl -fsSL "https://raw.githubusercontent.com/cat-emacs/homebrew-tap/main/Formula/telega-tdlib.rb" || true)
-          if printf '%s\n' "$formula" | grep -q "$commit"; then
-            echo "tap_current=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "tap_current=false" >> "$GITHUB_OUTPUT"
-          fi
 
   build:
     needs: pin
@@ -96,34 +89,4 @@ jobs:
           test "$(find dist -name '*.tar.gz' | wc -l | tr -d ' ')" = 2
           gh release create "$TAG" dist/*.tar.gz \
             --title "telega-tdlib ${TAG}" \
-            --notes "Official TDLib ${VERSION} at ${COMMIT}, the commit named by zevlg/telega.el etc/Dockerfile. Not a fork. Each archive is the shared tdjson library and its headers."
-
-  tap:
-    needs: [pin, publish]
-    if: >-
-      always() &&
-      needs.pin.outputs.tap_current != 'true' &&
-      (needs.publish.result == 'success' || needs.pin.outputs.release_exists == 'true')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: webfactory/ssh-agent@v0.10.0
-        with:
-          ssh-private-key: ${{ secrets.TAP_DEPLOY_KEY }}
-      - name: Checksums and tap update
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TDLIB_VERSION: ${{ needs.pin.outputs.version }}
-          TDLIB_COMMIT: ${{ needs.pin.outputs.commit }}
-          TAG: ${{ needs.pin.outputs.tag }}
-        run: |
-          set -euo pipefail
-          short=$(printf '%s' "$TDLIB_COMMIT" | cut -c1-9)
-          base="https://github.com/cat-emacs/telega-tdlib/releases/download/${TAG}"
-          tmp=$(mktemp -d)
-          curl -fsSL -o "$tmp/macos.tar.gz" "${base}/telega-tdlib-${TDLIB_VERSION}-${short}-macos-arm64.tar.gz"
-          curl -fsSL -o "$tmp/linux.tar.gz" "${base}/telega-tdlib-${TDLIB_VERSION}-${short}-linux-x86_64.tar.gz"
-          MACOS_SHA=$(sha256sum "$tmp/macos.tar.gz" | awk '{print $1}')
-          LINUX_SHA=$(sha256sum "$tmp/linux.tar.gz" | awk '{print $1}')
-          export MACOS_SHA LINUX_SHA
-          script/update-tap.sh
+            --notes "$(printf 'commit: %s\n\nOfficial TDLib %s at %s, the commit named by zevlg/telega.el etc/Dockerfile. Not a fork. Each archive is the shared tdjson library and its headers.\n' "$COMMIT" "$VERSION" "$COMMIT")"

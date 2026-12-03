@@ -12,8 +12,9 @@ FORMULA = """class TelegaTdlib < Formula
 @@REVISION@@
   depends_on "openssl@4"
 
-  # url, version, and checksums are written by cat-emacs/telega-tdlib.
+  # url, version, and checksums are written from cat-emacs/telega-tdlib releases.
   # The archive is official tdlib/td at the commit from telega's etc/Dockerfile.
+  # commit @@COMMIT@@
   on_macos do
     on_arm do
       url "@@BASE@@/telega-tdlib-@@VERSION@@-@@SHORT@@-macos-arm64.tar.gz"
@@ -83,6 +84,7 @@ def main() -> None:
         .replace("@@SHORT@@", short)
         .replace("@@MACOS_SHA@@", macos_sha)
         .replace("@@LINUX_SHA@@", linux_sha)
+        .replace("@@COMMIT@@", commit)
     )
     path = pathlib.Path(dest)
     path.parent.mkdir(parents=True, exist_ok=True)
