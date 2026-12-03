@@ -87,6 +87,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(find dist -name '*.tar.gz' | wc -l | tr -d ' ')" = 2
+          notes=$(printf 'commit: %s\n\nOfficial TDLib %s at %s, the commit named by zevlg/telega.el etc/Dockerfile. Not a fork. Each archive is the shared tdjson library and its headers.\n' "$COMMIT" "$VERSION" "$COMMIT")
           gh release create "$TAG" dist/*.tar.gz \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
             --title "telega-tdlib ${TAG}" \
-            --notes "$(printf 'commit: %s\n\nOfficial TDLib %s at %s, the commit named by zevlg/telega.el etc/Dockerfile. Not a fork. Each archive is the shared tdjson library and its headers.\n' "$COMMIT" "$VERSION" "$COMMIT")"
+            --notes "$notes"
