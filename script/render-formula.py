@@ -42,7 +42,7 @@ FORMULA = """class TelegaTdlib < Formula
     end
     inreplace lib/"pkgconfig/tdjson.pc",
               /^Libs: .*$/,
-              "Libs: -L${libdir} -Wl,-rpath,${libdir} -ltdjson"
+              "Libs: -L${prefix}/lib -Wl,-rpath,${prefix}/lib -ltdjson"
 
     dylibs = lib.glob("libtdjson.*.dylib").reject(&:symlink?)
     return if dylibs.empty?
